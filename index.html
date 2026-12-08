@@ -294,6 +294,7 @@ async function traLoi(h, tin) {
     const anh = await taoAnh(moTa, r, c);
     return {chu: 'Em vẽ xong rồi đây. Muốn sửa gì anh cứ nói (đổi màu, thêm chữ, khung dọc…), em vẽ lại.', anh: [anh], nguon: 'pollinations', mo_ta_anh: moTa, giay: giay()};
   }
+  if (!tin.anh) { const tl = await traLoiRepo(h, chu, t0); if (tl) return tl; }
   if (TU_VIDEO.test(chu) && !tin.anh) {
     return {chu: 'Hiện chưa có dịch vụ AI **tạo video miễn phí** dùng được trong app. Em làm được thế này:\n\n- **Phụ đề, lồng tiếng, cắt video**: dùng app **Phụ Đề Việt** trên Mac.\n- **Video AI ngắn 5 giây**: dùng lượt miễn phí mỗi ngày trên web Kling (klingai.com).\n- Em **viết kịch bản, lời thoại, mô tả từng cảnh** và **vẽ ảnh cho từng cảnh** để anh ghép video. Anh gửi chủ đề, em làm ngay.'};
   }
@@ -305,6 +306,102 @@ async function traLoi(h, tin) {
   }
   const [c, n] = await hoi(lichSu(h));
   return {chu: c.trim(), nguon: n, giay: giay()};
+}
+
+// ---------------- repo GitHub (bản iPhone: chỉ đọc repo công khai qua mạng) ----------------
+const GH_CHU = 'maingocson';
+const RE_LINK = /github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/(?:blob|tree)\/([\w.-]+)\/([^\s?#]+))?(?=[\s\/?#)]|$)/i;
+const RE_TEN = /\brepo\s+([\w.-]+)\/([\w.-]+)/i, RE_TEN_NGAN = /\brepo\s+([\w.-]+)/i;
+const TU_DS = /^\s*(\/repo\s*$|(xem\s+)?(danh sách|ds)\s+repo|(các\s+)?repo của (tôi|anh|em|mình|sơn))/i;
+const TU_TAI = /^\s*(tải|tai|clone|cập nhật|cap nhat)\s+(về\s+)?(repo\b)?/i;
+const TU_BO = /^\s*(thôi|bỏ|ngừng|dừng)\s+(dùng\s+|hỏi\s+)?repo/i;
+const DUOI = /\.(py|js|ts|tsx|jsx|html|css|md|json|sh|command|go|rs|java|kt|swift|php|rb|c|h|cpp|cs|ya?ml|toml|txt|xml|vue)$/i;
+const BO_QUA = /(^|\/)(node_modules|\.git|dist|build|vendor|__pycache__|\.venv|venv|static\/lib)\/|\.min\.(js|css)$|lock(\.json)?$/i;
+const FILE_CHINH = ['readme.md', 'package.json', 'requirements.txt', 'pyproject.toml', 'setup.py', '__manifest__.py', 'main.py', 'app.py', 'server.py', 'index.html', 'index.js', 'main.js', 'go.mod', 'cargo.toml', 'dockerfile'];
+const TU_CODE = {'lưu': 'localstorage indexeddb save store write db database', 'dữ liệu': 'data db database storage json', 'giá': 'price gia', 'ảnh': 'image img photo camera canvas', 'chụp': 'camera capture getusermedia photo', 'đăng nhập': 'login auth password token session', 'mật khẩu': 'password pin auth', 'tìm': 'search find filter query', 'sao lưu': 'backup export import restore', 'giao diện': 'css style render html', 'cài': 'install setup requirements', 'chạy': 'start run main serve port', 'cổng': 'port listen serve', 'lỗi': 'error catch except throw', 'gửi': 'send post fetch request', 'xóa': 'delete remove', 'sửa': 'edit update'};
+const _ghNho = {};
+async function gh(duong, raw) {
+  const k = duong + raw; if (_ghNho[k]) return _ghNho[k];
+  const r = await fetch((raw ? 'https://raw.githubusercontent.com/' : 'https://api.github.com/') + duong);
+  if (r.status === 404) throw new Error('Không thấy repo/file này (bản iPhone chỉ đọc được repo công khai)');
+  if (r.status === 403) throw new Error('GitHub tạm chặn vì hỏi nhiều quá (60 lần/giờ), thử lại sau ít phút');
+  if (!r.ok) throw new Error('GitHub lỗi ' + r.status);
+  return (_ghNho[k] = raw ? await r.text() : await r.json());
+}
+function timRepo(chu) {
+  let m = chu.match(RE_LINK); if (m) return [m[1], m[2], m[4] ? decodeURIComponent(m[4]) : null];
+  m = chu.match(RE_TEN); if (m) return [m[1], m[2], null];
+  m = chu.match(RE_TEN_NGAN); if (m && !['của', 'này', 'đó', 'nào', 'về', 'trên', 'github'].includes(m[1].toLowerCase())) return [GH_CHU, m[1], null];
+  return null;
+}
+function tuKhoa(q) {
+  const tu = new Set((q.match(/[a-zA-Z_][\w.]{2,}/g) || []).map(s => s.toLowerCase()));
+  const t = q.toLowerCase();
+  for (const [vi, en] of Object.entries(TU_CODE)) if (t.includes(vi)) en.split(' ').forEach(x => tu.add(x));
+  ['repo', 'github', 'com', 'http', 'https', 'file'].forEach(x => tu.delete(x));
+  return [...tu];
+}
+function catDoan(nd, tu, toiDa) {
+  if (nd.length <= toiDa) return nd;
+  const dong = nd.split('\n'), thap = dong.map(d => d.toLowerCase());
+  const soLan = Object.fromEntries(tu.map(t => [t, thap.filter(d => d.includes(t)).length]));
+  const diem = [];
+  thap.forEach((d, i) => { const s = tu.reduce((a, t) => a + (soLan[t] && d.includes(t) ? 1 / soLan[t] : 0), 0); if (s) diem.push([s, i]); });
+  diem.sort((a, b) => b[0] - a[0]);
+  const lay = new Set([...Array(Math.min(15, dong.length)).keys()]); let dai = 0;
+  for (const [, i] of diem) {
+    const moi = []; for (let j = Math.max(0, i - 3); j < Math.min(dong.length, i + 8); j++) if (!lay.has(j)) moi.push(j);
+    dai += moi.reduce((a, j) => a + dong[j].slice(0, 300).length + 1, 0); if (dai > toiDa) break;
+    moi.forEach(j => lay.add(j));
+  }
+  const out = []; let truoc = -2;
+  [...lay].sort((a, b) => a - b).forEach(i => { if (i !== truoc + 1) out.push(`… (dòng ${i + 1})`); out.push(dong[i].slice(0, 300)); truoc = i; });
+  return out.join('\n');
+}
+async function nguCanhRepo(chu, ten, cauHoi, fileCd) {
+  const info = await gh(`repos/${chu}/${ten}`);
+  const cay = await gh(`repos/${chu}/${ten}/git/trees/${info.default_branch}?recursive=1`);
+  const ds = (cay.tree || []).filter(x => x.type === 'blob').map(x => x.path);
+  const tu = tuKhoa(cauHoi);
+  const diem = {};
+  for (const f of ds) {
+    if (BO_QUA.test(f) || !(DUOI.test(f) || !f.includes('.'))) continue;
+    const t = f.toLowerCase(); let d = 0;
+    if (fileCd && (t === fileCd.toLowerCase() || t.startsWith(fileCd.toLowerCase().replace(/\/$/, '') + '/'))) d += 100;
+    if (FILE_CHINH.includes(t.split('/').pop())) d += 20 - (t.split('/').length - 1) * 5;
+    d += tu.filter(x => t.includes(x)).length * 6;
+    if (d > 0) diem[f] = d;
+  }
+  const chon = Object.keys(diem).sort((a, b) => diem[b] - diem[a]).slice(0, 8);
+  const thuMuc = [...new Set(ds.filter(f => !BO_QUA.test(f)).map(f => f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : null).filter(Boolean))].sort();
+  const phan = [`REPO ${chu}/${ten}` + (info.description ? ' — ' + info.description : ''), `Có ${ds.length} file. Cây thư mục (rút gọn):`, thuMuc.concat(ds.filter(f => !f.includes('/'))).slice(0, 80).join('\n')];
+  let con = 12000 - phan.join('').length;
+  for (const f of chon) {
+    if (con < 500) break;
+    let nd; try { nd = await gh(`${chu}/${ten}/${info.default_branch}/${f.split('/').map(encodeURIComponent).join('/')}`, true); } catch { continue; }
+    nd = catDoan(nd, tu, Math.min(con - 100, 7000));
+    phan.push(`\n===== FILE ${f} =====\n${nd}`); con -= nd.length + 40;
+  }
+  return phan.join('\n');
+}
+async function traLoiRepo(h, chu, t0) {
+  const giay = () => Math.round((Date.now() - t0) / 1000);
+  if (TU_BO.test(chu) && h.repo) { delete h.repo; return {chu: 'Ok, em thôi đọc repo. Anh hỏi gì cứ hỏi bình thường.'}; }
+  if (TU_DS.test(chu)) {
+    trangThai('Đang xem GitHub');
+    const ds = await gh(`users/${GH_CHU}/repos?per_page=100&sort=updated`);
+    return {chu: 'Các repo công khai của anh:\n\n' + ds.map(r => `- **${r.full_name}**${r.description ? ' — ' + r.description : ''}`).join('\n') + '\n\nHỏi về repo nào thì gõ, ví dụ: *repo nho-gia dùng để làm gì?*', nguon: 'github'};
+  }
+  let tim = timRepo(chu);
+  if (TU_TAI.test(chu) && (tim || h.repo)) return {chu: 'Tải repo về máy chỉ làm được trên **SonAI bản Mac** (gõ y như vậy ở đó). Trên iPhone em vẫn đọc và trả lời về repo qua mạng được, anh cứ hỏi.'};
+  if (!tim && !h.repo) return null;
+  if (tim) h.repo = tim[0] + '/' + tim[1]; else tim = [...h.repo.split('/'), null];
+  trangThai('Đang đọc repo ' + h.repo);
+  const nd = await nguCanhRepo(tim[0], tim[1], chu, tim[2]);
+  const ms = [{role: 'system', content: NHAN_VAT + '\n\nAnh Sơn đang hỏi về một repo GitHub. Trả lời dựa trên nội dung repo bên dưới; nếu thông tin không có trong phần được đưa thì nói rõ và gợi ý file nên xem.\n\n' + nd}].concat(lichSu(h, 6).slice(1));
+  trangThai('Đang nghĩ');
+  const [c, n] = await hoi(ms);
+  return {chu: c.trim() + `\n\n*📂 repo ${h.repo} · đọc từ GitHub qua mạng*`, nguon: n, giay: giay()};
 }
 
 // ---------------- giao diện ----------------
@@ -331,7 +428,7 @@ function md(s) {
   dong();
   return out.replace(/\u0000(\d+)\u0000/g, (_, i) => khoi[i]);
 }
-const TEN_NGUON = {sealion: 'SEA-LION', groq: 'Groq', gemini: 'Gemini', openrouter: 'OpenRouter', pollinations: 'Pollinations'};
+const TEN_NGUON = {github: 'GitHub', sealion: 'SEA-LION', groq: 'Groq', gemini: 'Gemini', openrouter: 'OpenRouter', pollinations: 'Pollinations'};
 
 function veTin(t) {
   const div = document.createElement('div');

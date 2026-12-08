@@ -1,0 +1,12 @@
+{
+ "name": "SonAI",
+ "short_name": "SonAI",
+ "description": "Trợ lý AI riêng của Sơn",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#faf9f5",
+ "theme_color": "#faf9f5",
+ "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+           {"src": "icon-180.png", "sizes": "180x180", "type": "image/png"}]
+}

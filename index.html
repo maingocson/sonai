@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>SonAI</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SonAI">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#faf9f5">
+<style>
+:root{--nen:#faf9f5;--the:#ffffff;--vien:#e7e3d8;--chu:#1f1e1b;--phu:#6b675e;--nhan:#c4622d;--nhan-nhat:#f6e7dc;--toi:#f0ede4;--xanh:#2f6f4f;--do:#b3261e}
+@media (prefers-color-scheme:dark){:root{--nen:#1e1d1a;--the:#2a2925;--vien:#3a3833;--chu:#ecebe6;--phu:#a39f94;--nhan:#e08a5a;--nhan-nhat:#3d2e24;--toi:#33312c;--xanh:#7cc4a0;--do:#f08a80}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--nen);color:var(--chu);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{display:flex;height:100dvh}
+/* thanh bên */
+.ben{width:270px;flex:none;background:var(--toi);border-right:1px solid var(--vien);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 10px 12px}
+.ben h1{font-size:19px;margin:4px 8px 12px;display:flex;align-items:center;gap:8px}
+.ben h1 img{width:28px;height:28px;border-radius:8px}
+.nut-moi{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:1px solid var(--vien);background:var(--the);border-radius:12px;text-align:left}
+.ds{flex:1;overflow:auto;margin-top:10px}
+.muc{display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:10px;font-size:14.5px;cursor:pointer}
+.muc span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.muc:hover,.muc.chon{background:var(--vien)}
+.muc .x{opacity:0;border:0;background:none;color:var(--phu);padding:0 4px}
+.muc:hover .x,.muc.chon .x{opacity:1}
+.chan{border-top:1px solid var(--vien);padding-top:10px}
+.chan button{width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:10px}
+.chan button:hover{background:var(--vien)}
+/* khung chính */
+.chinh{flex:1;display:flex;flex-direction:column;min-width:0}
+.dau{display:none;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--vien)}
+.dau button{border:0;background:none;font-size:22px;padding:4px 8px}
+.dau b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tin-ds{flex:1;overflow:auto;padding:24px 16px 12px}
+.cot{max-width:760px;margin:0 auto}
+.chao{text-align:center;margin-top:12vh}
+.chao img{width:72px;height:72px;border-radius:20px}
+.chao h2{font-size:26px;margin:14px 0 6px;font-weight:600}
+.chao p{color:var(--phu);margin:0 0 22px}
+.goi-y{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;text-align:left}
+.goi-y button{text-align:left;border:1px solid var(--vien);background:var(--the);border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.4}
+.goi-y button b{display:block;margin-bottom:2px}
+.tin{margin:0 0 22px;display:flex}
+.tin.user{justify-content:flex-end}
+.tin.user .bong{background:var(--nhan-nhat);border-radius:18px 18px 4px 18px;padding:10px 14px;max-width:85%;white-space:pre-wrap;word-wrap:break-word}
+.tin.assistant .bong{max-width:100%;width:100%;word-wrap:break-word}
+.tin.assistant .bong .ten{font-weight:600;font-size:14px;color:var(--nhan);display:flex;gap:6px;align-items:center;margin-bottom:2px}
+.bong img.anh{max-width:min(100%,420px);border-radius:12px;display:block;margin:8px 0;cursor:zoom-in}
+.bong p{margin:.5em 0}.bong ul,.bong ol{margin:.4em 0;padding-left:1.4em}
+.bong pre{background:var(--toi);border:1px solid var(--vien);border-radius:10px;padding:10px;overflow:auto;font-size:14px}
+.bong code{background:var(--toi);border-radius:5px;padding:1px 5px;font-size:.92em}
+.bong pre code{background:none;padding:0}
+.bong h3,.bong h4{margin:.8em 0 .3em}
+.bong a{color:var(--nhan)}
+.nguon{font-size:12px;color:var(--phu);margin-top:4px;display:flex;gap:10px;align-items:center}
+.nguon button{border:0;background:none;color:var(--phu);font-size:12px;padding:0;text-decoration:underline}
+.loi{color:var(--do)}
+.dang-nghi{color:var(--phu);font-style:italic}
+.cham::after{content:"";animation:cham 1.2s infinite}
+@keyframes cham{0%{content:""}33%{content:"."}66%{content:".."}100%{content:"..."}}
+/* ô soạn */
+.soan-vo{padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.soan{max-width:760px;margin:0 auto;background:var(--the);border:1px solid var(--vien);border-radius:22px;padding:8px 10px 6px;box-shadow:0 2px 12px rgba(0,0,0,.05)}
+.soan textarea{width:100%;border:0;outline:0;resize:none;background:none;color:inherit;font:inherit;font-size:16px;max-height:200px;padding:6px 6px 4px}
+.hang{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hang .nho{border:1px solid var(--vien);background:none;border-radius:999px;padding:5px 11px;font-size:13.5px;color:var(--phu)}
+.hang .nho.bat{background:var(--nhan-nhat);color:var(--nhan);border-color:var(--nhan)}
+.hang .gian{flex:1}
+.tron{width:36px;height:36px;border-radius:50%;border:0;display:grid;place-items:center;font-size:17px}
+.gui{background:var(--nhan);color:#fff}
+.gui:disabled{opacity:.4}
+.mic{background:var(--toi)}
+.mic.ghi{background:var(--do);color:#fff;animation:nhip 1s infinite}
+@keyframes nhip{50%{opacity:.6}}
+.dinh{display:flex;gap:8px;flex-wrap:wrap;padding:4px 4px 6px}
+.dinh div{position:relative}
+.dinh img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--vien)}
+.dinh button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:var(--chu);color:var(--nen);font-size:12px;line-height:1}
+.ghi-chu{max-width:760px;margin:4px auto 0;font-size:12px;color:var(--phu);text-align:center}
+/* cửa sổ */
+.phu-man{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.phu-man.mo{display:flex}
+.hop{background:var(--nen);border-radius:18px;max-width:560px;width:100%;max-height:90dvh;overflow:auto;padding:20px}
+.hop h3{margin:0 0 6px}.hop h4{margin:18px 0 6px}
+.hop label{display:block;font-size:14px;margin:8px 0 3px;color:var(--phu)}
+.hop input{width:100%;padding:9px 11px;border:1px solid var(--vien);border-radius:10px;background:var(--the);color:inherit;font:inherit;font-size:16px}
+.hop .nut{border:0;background:var(--nhan);color:#fff;border-radius:10px;padding:9px 16px;margin-top:10px}
+.hop .nut.phu{background:var(--toi);color:var(--chu)}
+.hop table{width:100%;border-collapse:collapse;font-size:13.5px}
+.hop td,.hop th{padding:5px 4px;border-bottom:1px solid var(--vien);text-align:left}
+.ok{color:var(--xanh)}.chua{color:var(--phu)}
+.dang-nhap{max-width:340px;margin:18vh auto 0;text-align:center;padding:0 20px}
+.dang-nhap img{width:80px;border-radius:22px}
+.dang-nhap input{width:100%;font-size:28px;letter-spacing:10px;text-align:center;padding:10px;border:1px solid var(--vien);border-radius:14px;background:var(--the);color:inherit;margin:16px 0 10px}
+.dang-nhap button{width:100%;padding:12px;border:0;border-radius:14px;background:var(--nhan);color:#fff;font-size:17px}
+.xem-anh{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:30}
+.xem-anh img{max-width:100%;max-height:100%}
+.xem-anh.mo{display:flex}
+@media (max-width:760px){
+ .ben{position:fixed;inset:0 auto 0 0;z-index:15;transform:translateX(-100%);transition:transform .2s;box-shadow:4px 0 20px rgba(0,0,0,.15)}
+ .ben.mo{transform:none}
+ .dau{display:flex}
+ .tin-ds{padding:16px 12px 8px}
+ .chao{margin-top:6vh}
+}
+.the-khoa{background:var(--nhan-nhat);border:1px solid var(--nhan);border-radius:14px;padding:12px 14px;margin:16px 0;text-align:left;font-size:14.5px}
+</style>
+</head>
+<body>
+<div id="app" class="app">
+ <aside class="ben" id="ben">
+  <h1><img src="icon.png" alt="">SonAI</h1>
+  <button class="nut-moi" onclick="moi()">＋ Cuộc trò chuyện mới</button>
+  <div class="ds" id="ds"></div>
+  <div class="chan">
+   <button onclick="moCaiDat()">⚙️ Cài đặt · khóa AI · sao lưu</button>
+  </div>
+ </aside>
+ <main class="chinh">
+  <div class="dau"><button onclick="ben.classList.toggle('mo')" aria-label="Danh sách">☰</button><b id="tieuDe">SonAI</b><button onclick="moi()" aria-label="Mới">✎</button></div>
+  <div class="tin-ds" id="tinDs" onclick="ben.classList.remove('mo')"><div class="cot" id="cot"></div></div>
+  <div class="soan-vo">
+   <div class="soan">
+    <div class="dinh" id="dinh" hidden></div>
+    <textarea id="o" rows="1" placeholder="Hỏi SonAI bất cứ điều gì…"></textarea>
+    <div class="hang">
+     <button class="tron mic" title="Gửi ảnh" onclick="chonAnh.click()">📎</button>
+     <input id="chonAnh" type="file" accept="image/*" multiple hidden>
+     <button class="nho" id="nutVe" onclick="doiVe()">🎨 Vẽ ảnh</button>
+     <span class="gian"></span>
+     <button class="tron mic" id="mic" title="Nói" onclick="bamMic()">🎤</button>
+     <button class="tron gui" id="nutGui" onclick="gui()" aria-label="Gửi">↑</button>
+    </div>
+   </div>
+   <div class="ghi-chu">Bản chạy trên điện thoại: mọi câu hỏi gửi lên AI miễn phí trên mạng. Việc riêng tư → dùng SonAI trên Mac.</div>
+  </div>
+ </main>
+</div>
+
+<div class="phu-man" id="caiDat" onclick="if(event.target===this)this.classList.remove('mo')"><div class="hop" id="hopCaiDat"></div></div>
+<div class="xem-anh" id="xemAnh" onclick="this.classList.remove('mo')"><img id="xemAnhImg" alt=""></div>
+<input id="chonSaoLuu" type="file" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const ben = $('#ben'), o = $('#o'), cot = $('#cot');
+let hid = null, ve = false, dinhAnh = [], dangGui = false, hoiThoai = null;
+
+// ---------------- lưu trữ trong iPhone ----------------
+// Khóa AI: localStorage của Safari trên máy này. Hội thoại + ảnh: IndexedDB (dung lượng lớn hơn).
+const KHOA_LS = 'sonai_khoa';
+const docKhoa = () => { try { return JSON.parse(localStorage.getItem(KHOA_LS)) || {}; } catch { return {}; } };
+const luuKhoa = k => localStorage.setItem(KHOA_LS, JSON.stringify(k));
+let _db;
+function db() {
+  return _db || (_db = new Promise((ok, loi) => {
+    const r = indexedDB.open('sonai', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('hoi_thoai', {keyPath: 'id'});
+    r.onsuccess = () => ok(r.result); r.onerror = () => loi(r.error);
+  }));
+}
+async function kho(che_do, viec) {
+  const d = await db();
+  return new Promise((ok, loi) => {
+    const tx = d.transaction('hoi_thoai', che_do), st = tx.objectStore('hoi_thoai'), r = viec(st);
+    tx.oncomplete = () => ok(r && r.result); tx.onerror = () => loi(tx.error);
+  });
+}
+const layHet = () => kho('readonly', s => s.getAll());
+const layMot = id => kho('readonly', s => s.get(id));
+const luuMot = h => kho('readwrite', s => s.put(h));
+const xoaMot = id => kho('readwrite', s => s.delete(id));
+if (navigator.storage?.persist) navigator.storage.persist();
+
+// ---------------- AI ----------------
+const NHAN_VAT = "Bạn là SonAI, trợ lý AI riêng của anh Sơn (người Việt). Luôn trả lời bằng tiếng Việt tự nhiên, thân thiện, rõ ràng, đi thẳng vào ý chính; dùng gạch đầu dòng khi liệt kê. Bạn giỏi dịch, viết nội dung, lên ý tưởng thiết kế, giải thích dễ hiểu cho người mới. Không bịa thông tin; không chắc thì nói không chắc. Bạn vẽ được ảnh khi anh Sơn bắt đầu tin nhắn bằng 'vẽ' hoặc bấm nút Vẽ ảnh, và xem được ảnh anh gửi.";
+const DICH_VU = {
+  groq:         {url: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b'},
+  gemini:       {url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.8-flash', anh: 'gemini-3.8-flash'},
+  openrouter:   {url: 'https://openrouter.ai/api/v1', model: 'openrouter/free', anh: 'openrouter/free'},
+  pollinations: {url: 'https://text.pollinations.ai/v1', model: 'openai', khongKhoa: true},
+};
+const THU_TU = ['groq', 'gemini', 'openrouter', 'pollinations'];
+const tamNghi = {};
+const ngu = ms => new Promise(r => setTimeout(r, ms));
+const TU_VE = /^\s*(vẽ|tạo (một |1 )?(ảnh|hình|tranh|logo|poster|banner)|làm (một |1 )?(ảnh|hình|logo)|thiết kế (một |1 )?(logo|poster|banner|ảnh|hình))(\s|$)/i;
+const TU_VIDEO = /^\s*(tạo|làm|dựng|edit|sửa|cắt)\s+(một |1 )?(video|clip)(\s|$)/i;
+
+async function goiDichVu(ten, messages, model) {
+  const dv = DICH_VU[ten], k = docKhoa()[ten];
+  const headers = {'Content-Type': 'application/json'};
+  if (k) headers.Authorization = 'Bearer ' + k;
+  const r = await fetch(dv.url + '/chat/completions', {method: 'POST', headers, body: JSON.stringify({model: model || dv.model, messages})});
+  if (!r.ok) { const e = new Error(ten + ': lỗi ' + r.status); e.ma = r.status; e.cho = +r.headers.get('Retry-After') || 0; throw e; }
+  const j = await r.json();
+  return j.choices[0].message.content;
+}
+
+async function hoi(messages) {
+  const k = docKhoa(), loi = [];
+  for (const ten of THU_TU) {
+    if ((!DICH_VU[ten].khongKhoa && !k[ten]) || (tamNghi[ten] || 0) > Date.now()) continue;
+    for (let lan = 0; lan < 2; lan++) {
+      try { return [await goiDichVu(ten, messages), ten]; }
+      catch (e) {
+        if (lan === 0 && DICH_VU[ten].khongKhoa && [402, 429].includes(e.ma) && e.cho > 0 && e.cho <= 60) { trangThai(`Đang chờ lượt miễn phí (${e.cho} giây)`); await ngu((e.cho + 1) * 1000); continue; }
+        tamNghi[ten] = Date.now() + ([402, 429].includes(e.ma) ? 600e3 : 60e3); loi.push(e.message);
+      }
+      break;
+    }
+  }
+  throw new Error('Chưa hỏi được AI nào. ' + loi.join('; '));
+}
+
+async function xemAnh(messages) {
+  const k = docKhoa(), loi = [];
+  for (const ten of ['gemini', 'openrouter']) {
+    if (!k[ten]) continue;
+    try { return [await goiDichVu(ten, messages, DICH_VU[ten].anh), ten]; } catch (e) { loi.push(e.message); }
+  }
+  throw new Error(loi.length ? 'AI xem ảnh đang lỗi: ' + loi.join('; ') : 'Muốn xem ảnh, anh dán khóa Gemini (miễn phí) trong ⚙️ Cài đặt nhé.');
+}
+
+async function taoAnh(moTa, rong, cao) {
+  const k = docKhoa(), seed = Math.floor(Math.random() * 1e9);
+  const q = `width=${rong}&height=${cao}&seed=${seed}&nologo=true`;
+  // khóa gửi trong header, KHÔNG bao giờ để trong địa chỉ
+  const [url, headers] = k.pollinations
+    ? [`https://gen.pollinations.ai/image/${encodeURIComponent(moTa)}?${q}`, {Authorization: 'Bearer ' + k.pollinations}]
+    : [`https://image.pollinations.ai/prompt/${encodeURIComponent(moTa)}?${q}`, {}];
+  for (let lan = 0; lan < 3; lan++) {
+    const r = await fetch(url, {headers});
+    if (r.ok && (r.headers.get('Content-Type') || '').startsWith('image/')) return await blobSangDataUrl(await r.blob());
+    const cho = +r.headers.get('Retry-After') || 0;
+    if (lan < 2 && [402, 429].includes(r.status) && cho > 0 && cho <= 90) { trangThai(`Đang chờ lượt vẽ miễn phí (${cho} giây)`); await ngu((cho + 3) * 1000); continue; }
+    if (lan < 2 && r.status >= 500) { await ngu(5000); continue; }
+    throw new Error('Không vẽ được ảnh (lỗi ' + r.status + ')');
+  }
+}
+const blobSangDataUrl = b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); });
+
+async function moTaTiengAnh(yc) {
+  try {
+    const [m] = await hoi([{role: 'system', content: "Convert the user's Vietnamese image request into ONE detailed English prompt for an image generator (subject, style, lighting, composition). Keep any text that must appear in the image in quotes as-is. Output only the prompt, no explanation."}, {role: 'user', content: yc}]);
+    return (m.trim().replace(/^"|"$/g, '').split('\n')[0] || yc).slice(0, 900);
+  } catch { return yc; }
+}
+function kichThuoc(yc) {
+  const y = yc.toLowerCase();
+  if (['dọc', '9:16', 'story', 'tiktok', 'reels', 'điện thoại', 'poster'].some(k => y.includes(k))) return [768, 1344];
+  if (['ngang', '16:9', 'banner', 'bìa', 'youtube', 'thumbnail'].some(k => y.includes(k))) return [1344, 768];
+  return [1024, 1024];
+}
+function lichSu(h, toiDa = 12) {
+  const ms = [{role: 'system', content: NHAN_VAT}];
+  for (const t of h.tin.slice(-toiDa)) {
+    let c = t.chu || '';
+    if (t.anh && t.vai === 'user') c = (c + '\n[Anh Sơn có gửi kèm ảnh]').trim();
+    if (t.anh && t.vai === 'assistant') c = (c + '\n[SonAI đã vẽ ảnh]').trim();
+    if (c) ms.push({role: t.vai, content: c});
+  }
+  return ms;
+}
+
+async function traLoi(h, tin) {
+  const chu = tin.chu, t0 = Date.now(), giay = () => Math.round((Date.now() - t0) / 1000);
+  if (tin.che_do === 've' || (TU_VE.test(chu) && !tin.anh)) {
+    trangThai('Đang vẽ');
+    const moTa = await moTaTiengAnh(chu), [r, c] = kichThuoc(chu);
+    const anh = await taoAnh(moTa, r, c);
+    return {chu: 'Em vẽ xong rồi đây. Muốn sửa gì anh cứ nói (đổi màu, thêm chữ, khung dọc…), em vẽ lại.', anh: [anh], nguon: 'pollinations', mo_ta_anh: moTa, giay: giay()};
+  }
+  if (TU_VIDEO.test(chu) && !tin.anh) {
+    return {chu: 'Hiện chưa có dịch vụ AI **tạo video miễn phí** dùng được trong app. Em làm được thế này:\n\n- **Phụ đề, lồng tiếng, cắt video**: dùng app **Phụ Đề Việt** trên Mac.\n- **Video AI ngắn 5 giây**: dùng lượt miễn phí mỗi ngày trên web Kling (klingai.com).\n- Em **viết kịch bản, lời thoại, mô tả từng cảnh** và **vẽ ảnh cho từng cảnh** để anh ghép video. Anh gửi chủ đề, em làm ngay.'};
+  }
+  if (tin.anh) {
+    trangThai('Đang xem ảnh');
+    const nd = [{type: 'text', text: chu || 'Ảnh này có gì? Mô tả ngắn gọn bằng tiếng Việt.'}, ...tin.anh.map(u => ({type: 'image_url', image_url: {url: u}}))];
+    const [c, n] = await xemAnh(lichSu(h).slice(0, -1).concat([{role: 'user', content: nd}]));
+    return {chu: c, nguon: n, giay: giay()};
+  }
+  const [c, n] = await hoi(lichSu(h));
+  return {chu: c.trim(), nguon: n, giay: giay()};
+}
+
+// ---------------- giao diện ----------------
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+function md(s) {
+  const khoi = [];
+  s = String(s || '').replace(/```(\w*)\n?([\s\S]*?)```/g, (_, l, c) => { khoi.push('<pre><code>' + esc(c.replace(/\n$/, '')) + '</code></pre>'); return `\u0000${khoi.length - 1}\u0000`; });
+  s = esc(s);
+  let out = '', ds = null;
+  const nd = t => t.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  const dong = () => { if (ds) { out += `</${ds}>`; ds = null; } };
+  for (const d of s.split('\n')) {
+    let m;
+    if ((m = d.match(/^\s*[-*•]\s+(.*)/))) { if (ds !== 'ul') { dong(); out += '<ul>'; ds = 'ul'; } out += '<li>' + nd(m[1]) + '</li>'; }
+    else if ((m = d.match(/^\s*\d+[.)]\s+(.*)/))) { if (ds !== 'ol') { dong(); out += '<ol>'; ds = 'ol'; } out += '<li>' + nd(m[1]) + '</li>'; }
+    else if ((m = d.match(/^#{1,6}\s+(.*)/))) { dong(); out += '<h4>' + nd(m[1]) + '</h4>'; }
+    else if (/^\u0000\d+\u0000$/.test(d.trim())) { dong(); out += d.trim(); }
+    else if (!d.trim()) dong();
+    else { dong(); out += '<p>' + nd(d) + '</p>'; }
+  }
+  dong();
+  return out.replace(/\u0000(\d+)\u0000/g, (_, i) => khoi[i]);
+}
+const TEN_NGUON = {groq: 'Groq', gemini: 'Gemini', openrouter: 'OpenRouter', pollinations: 'Pollinations'};
+
+function veTin(t) {
+  const div = document.createElement('div');
+  div.className = 'tin ' + t.vai;
+  const anh = (t.anh || []).map((a, i) => `<img class="anh" src="${a}" onclick="phongTo(this.src)" alt="">`).join('');
+  let h;
+  if (t.vai === 'user') h = anh + (t.che_do === 've' ? '🎨 ' : '') + esc(t.chu);
+  else {
+    const n = [];
+    if (t.nguon) n.push(TEN_NGUON[t.nguon] || t.nguon);
+    if (t.giay != null) n.push(t.giay + ' giây');
+    h = `<div class="ten">✦ SonAI</div><div class="${t.loi ? 'loi' : ''}">${md(t.chu)}</div>${anh}
+      <div class="nguon">${esc(n.join(' · '))}${t.anh ? ' <button onclick="taiAnh(this)">Lưu ảnh</button>' : ''}<button onclick="chep(this)">Chép</button></div>`;
+  }
+  div.innerHTML = `<div class="bong">${h}</div>`;
+  div._chu = t.chu;
+  return div;
+}
+function chep(b) { navigator.clipboard?.writeText(b.closest('.tin')._chu || ''); b.textContent = 'Đã chép'; setTimeout(() => b.textContent = 'Chép', 1500); }
+async function taiAnh(b) {
+  const src = b.closest('.tin').querySelector('img.anh').src, blob = await (await fetch(src)).blob();
+  const f = new File([blob], 'sonai-' + Date.now() + '.jpg', {type: blob.type});
+  if (navigator.canShare?.({files: [f]})) { try { await navigator.share({files: [f]}); return; } catch {} }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click();
+}
+function phongTo(src) { $('#xemAnhImg').src = src; $('#xemAnh').classList.add('mo'); }
+const cuoi = () => { const d = $('#tinDs'); d.scrollTop = d.scrollHeight; };
+let _nhanCho = null;
+function trangThai(s) { if (_nhanCho) _nhanCho.textContent = s; }
+
+function chao() {
+  const coKhoa = Object.values(docKhoa()).some(Boolean);
+  cot.innerHTML = `<div class="chao"><img src="icon.png" alt=""><h2>Chào anh Sơn, hôm nay em giúp gì?</h2>
+  <p>Hỏi đáp · dịch · viết bài · vẽ ảnh · xem ảnh · lên ý tưởng</p>
+  ${coKhoa ? '' : `<div class="the-khoa"><b>Mẹo:</b> chưa có khóa thì SonAI vẫn chạy nhưng chậm (mỗi câu cách nhau ~45 giây). Vào <a href="#" onclick="moCaiDat();return false">⚙️ Cài đặt</a> dán khóa <b>Groq</b> và <b>Gemini</b> (miễn phí) để nhanh và xem được ảnh.</div>`}
+  <div class="goi-y">
+   <button onclick="mau('Dịch sang tiếng Anh: ')"><b>🌐 Dịch</b>Dịch đoạn chữ sang tiếng Anh/Trung/Việt</button>
+   <button onclick="mau('vẽ logo con nai dễ thương, phong cách phẳng, nền trắng')"><b>🎨 Vẽ ảnh</b>Logo, minh họa, ảnh bìa, poster</button>
+   <button onclick="mau('Viết bài đăng Facebook giới thiệu ')"><b>✍️ Viết nội dung</b>Bài đăng, caption, kịch bản video</button>
+   <button onclick="chonAnh.click()"><b>🖼️ Xem ảnh</b>Gửi ảnh để hỏi ảnh có gì, chép chữ trong ảnh</button>
+  </div></div>`;
+}
+function mau(s) { o.value = s; o.focus(); coGian(); }
+
+async function taiDs() {
+  const ds = (await layHet()).sort((a, b) => (b.cap_nhat || '').localeCompare(a.cap_nhat || ''));
+  $('#ds').innerHTML = ds.map(h => `<div class="muc ${h.id === hid ? 'chon' : ''}" onclick="mo('${h.id}')"><span>${esc(h.tieu_de)}</span><button class="x" onclick="event.stopPropagation();xoa('${h.id}')" title="Xóa">✕</button></div>`).join('')
+    || '<div style="color:var(--phu);font-size:14px;padding:8px 10px">Chưa có cuộc trò chuyện nào</div>';
+}
+async function mo(id) {
+  hoiThoai = await layMot(id); if (!hoiThoai) return;
+  hid = id; cot.innerHTML = ''; hoiThoai.tin.forEach(t => cot.appendChild(veTin(t)));
+  $('#tieuDe').textContent = hoiThoai.tieu_de; ben.classList.remove('mo'); taiDs(); cuoi();
+}
+function moi() { hid = null; hoiThoai = null; ve = false; capNhatNut(); chao(); $('#tieuDe').textContent = 'SonAI'; ben.classList.remove('mo'); taiDs(); }
+async function xoa(id) { if (!confirm('Xóa cuộc trò chuyện này?')) return; await xoaMot(id); if (id === hid) moi(); else taiDs(); }
+function capNhatNut() { $('#nutVe').classList.toggle('bat', ve); o.placeholder = ve ? 'Tả bức ảnh muốn vẽ…' : 'Hỏi SonAI bất cứ điều gì…'; }
+function doiVe() { ve = !ve; capNhatNut(); o.focus(); }
+function coGian() { o.style.height = 'auto'; o.style.height = Math.min(o.scrollHeight, 200) + 'px'; }
+o.addEventListener('input', coGian);
+o.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); gui(); } });
+
+$('#chonAnh').addEventListener('change', async e => {
+  for (const f of [...e.target.files].slice(0, 4 - dinhAnh.length)) dinhAnh.push(await thuNho(f));
+  e.target.value = ''; veDinh();
+});
+function thuNho(f) {
+  return new Promise((ok, loi) => {
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => { const s = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.88)); };
+    img.onerror = () => loi(new Error('Không mở được ảnh')); img.src = url;
+  });
+}
+function veDinh() {
+  $('#dinh').hidden = !dinhAnh.length;
+  $('#dinh').innerHTML = dinhAnh.map((u, i) => `<div><img src="${u}" alt=""><button onclick="dinhAnh.splice(${i},1);veDinh()">✕</button></div>`).join('');
+}
+const gio = () => new Date().toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'});
+
+async function gui() {
+  const chu = o.value.trim();
+  if (dangGui || (!chu && !dinhAnh.length)) return;
+  dangGui = true; $('#nutGui').disabled = true;
+  if (!hid) { cot.innerHTML = ''; hoiThoai = {id: crypto.randomUUID().replace(/-/g, '').slice(0, 12), tieu_de: (chu || 'Ảnh').slice(0, 50), tin: []}; }
+  const tin = {vai: 'user', chu, luc: gio()};
+  if (ve) tin.che_do = 've';
+  if (dinhAnh.length) tin.anh = dinhAnh.slice();
+  cot.appendChild(veTin(tin));
+  const cho = document.createElement('div'); cho.className = 'tin assistant';
+  cho.innerHTML = `<div class="bong"><div class="ten">✦ SonAI</div><div class="dang-nghi"><span class="cham">Đang nghĩ</span> <span class="dem"></span></div></div>`;
+  cot.appendChild(cho); cuoi(); _nhanCho = cho.querySelector('.cham');
+  const t0 = Date.now(), dem = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); cho.querySelector('.dem').textContent = s > 3 ? s + ' giây' : ''; }, 1000);
+  o.value = ''; coGian(); dinhAnh = []; veDinh(); ve = false; capNhatNut();
+  hoiThoai.tin.push(tin);
+  let tl;
+  try { tl = await traLoi(hoiThoai, tin); }
+  catch (e) { tl = {chu: '⚠️ ' + e.message, loi: true}; }
+  tl.vai = 'assistant'; tl.luc = gio();
+  hoiThoai.tin.push(tl); hoiThoai.cap_nhat = new Date().toISOString(); hid = hoiThoai.id;
+  try { await luuMot(hoiThoai); } catch (e) { alert('Không lưu được (iPhone hết chỗ?): ' + e.message); }
+  cot.replaceChild(veTin(tl), cho); $('#tieuDe').textContent = hoiThoai.tieu_de;
+  clearInterval(dem); _nhanCho = null; dangGui = false; $('#nutGui').disabled = false; cuoi(); taiDs();
+}
+
+// micro: ghi âm -> Groq Whisper (cần khóa Groq)
+let ghi = null, manh = [];
+async function bamMic() {
+  if (!docKhoa().groq) { alert('Nói bằng nút này cần khóa Groq (miễn phí) trong ⚙️ Cài đặt. Hoặc bấm micro 🎤 trên bàn phím iPhone.'); o.focus(); return; }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { alert('Máy này chưa hỗ trợ ghi âm trong trang. Dùng micro trên bàn phím nhé.'); return; }
+  if (ghi) { ghi.stop(); return; }
+  try {
+    const luong = await navigator.mediaDevices.getUserMedia({audio: true});
+    manh = []; ghi = new MediaRecorder(luong);
+    ghi.ondataavailable = e => manh.push(e.data);
+    ghi.onstop = async () => {
+      luong.getTracks().forEach(t => t.stop());
+      const kieu = ghi.mimeType || 'audio/mp4'; ghi = null; $('#mic').classList.remove('ghi'); $('#mic').textContent = '⏳';
+      try {
+        const fd = new FormData();
+        fd.append('file', new Blob(manh, {type: kieu}), 'ghi-am.' + (kieu.includes('mp4') ? 'm4a' : kieu.includes('ogg') ? 'ogg' : 'webm'));
+        fd.append('model', 'whisper-large-v3-turbo'); fd.append('language', 'vi');
+        const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {method: 'POST', headers: {Authorization: 'Bearer ' + docKhoa().groq}, body: fd});
+        if (!r.ok) throw new Error('lỗi ' + r.status);
+        const chu = ((await r.json()).text || '').trim();
+        o.value = (o.value ? o.value + ' ' : '') + chu; coGian(); o.focus();
+      } catch (e) { alert('Không nghe được: ' + e.message); }
+      $('#mic').textContent = '🎤';
+    };
+    ghi.start(); $('#mic').classList.add('ghi'); $('#mic').textContent = '■';
+  } catch (e) { alert('Chưa được phép dùng micro: ' + e.message); }
+}
+
+// ---------------- cài đặt, sao lưu ----------------
+const KHOA = [
+  ['groq', 'Groq', 'console.groq.com → API Keys → Create', 'Chat nhanh nhất + nói bằng micro'],
+  ['gemini', 'Google Gemini', 'aistudio.google.com → Get API key', 'Xem ảnh, đọc chữ trong ảnh'],
+  ['openrouter', 'OpenRouter', 'openrouter.ai → Keys', 'Dự phòng'],
+  ['pollinations', 'Pollinations', 'enter.pollinations.ai → Keys', 'Vẽ ảnh không logo, không phải chờ'],
+];
+function moCaiDat() {
+  const k = docKhoa();
+  ben.classList.remove('mo');
+  $('#hopCaiDat').innerHTML = `<h3>⚙️ Cài đặt SonAI</h3>
+  <h4>📱 Cài lên màn hình chính</h4>
+  <p style="margin:0">Trong Safari bấm nút Chia sẻ ⬆️ → <b>Thêm vào MH chính</b>. Luôn mở SonAI bằng biểu tượng đó để giữ lịch sử và khóa.</p>
+  <h4>🔑 Khóa AI miễn phí</h4>
+  <p style="margin:0;font-size:14px;color:var(--phu)">Khóa chỉ lưu trong điện thoại này, không gửi đi đâu ngoài chính dịch vụ AI đó. Không có khóa vẫn chat và vẽ được (Pollinations, chậm hơn).</p>
+  ${KHOA.map(([id, t, noi, v]) => `<label>${t} ${k[id] ? '<span class="ok">✓ đã có</span>' : '<span class="chua">chưa có</span>'} · ${v}<br><small>${noi}</small></label>
+   <input data-khoa="${id}" placeholder="${k[id] ? 'Dán để thay khóa mới' : 'Dán khóa vào đây'}" autocomplete="off" autocapitalize="off" spellcheck="false">`).join('')}
+  <button class="nut" onclick="luuCaiDat()">Lưu</button> <button class="nut phu" onclick="$('#caiDat').classList.remove('mo')">Đóng</button>
+  <button class="nut phu" onclick="xoaKhoa()">Xóa hết khóa</button>
+  <p id="cdTb"></p>
+  <h4>💾 Sao lưu lịch sử</h4>
+  <p style="margin:0;font-size:14px;color:var(--phu)">Lịch sử chỉ nằm trong điện thoại này. Đổi máy hoặc đổi địa chỉ: Sao lưu → Phục hồi.</p>
+  <button class="nut phu" onclick="saoLuu()">Sao lưu ra file</button> <button class="nut phu" onclick="chonSaoLuu.click()">Phục hồi từ file</button>`;
+  $('#caiDat').classList.add('mo');
+}
+function luuCaiDat() {
+  const k = docKhoa();
+  document.querySelectorAll('[data-khoa]').forEach(i => { if (i.value.trim()) k[i.dataset.khoa] = i.value.trim(); });
+  luuKhoa(k); Object.keys(tamNghi).forEach(t => delete tamNghi[t]); moCaiDat(); $('#cdTb').innerHTML = '<span class="ok">Đã lưu ✓</span>';
+  if (!hid) chao();
+}
+function xoaKhoa() { if (!confirm('Xóa hết khóa AI khỏi điện thoại này?')) return; localStorage.removeItem(KHOA_LS); moCaiDat(); $('#cdTb').innerHTML = '<span class="ok">Đã xóa khóa</span>'; if (!hid) chao(); }
+async function saoLuu() {
+  const ds = await layHet();
+  const blob = new Blob([JSON.stringify({sonai: 1, luc: new Date().toISOString(), hoi_thoai: ds})], {type: 'application/json'});
+  const f = new File([blob], `sonai-sao-luu-${new Date().toISOString().slice(0, 10)}.json`, {type: 'application/json'});
+  if (navigator.canShare?.({files: [f]})) { try { await navigator.share({files: [f]}); return; } catch {} }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click();
+}
+$('#chonSaoLuu').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); if (!Array.isArray(j.hoi_thoai)) throw new Error('file không đúng');
+    for (const h of j.hoi_thoai) await luuMot(h);
+    alert(`Đã phục hồi ${j.hoi_thoai.length} cuộc trò chuyện`); taiDs();
+  } catch (err) { alert('Không phục hồi được: ' + err.message); }
+});
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+moi();
+</script>
+</body>
+</html>

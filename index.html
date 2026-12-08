@@ -51,6 +51,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tin.user{justify-content:flex-end}
 .tin.user .bong{background:var(--nhan-nhat);border-radius:18px 18px 4px 18px;padding:10px 14px;max-width:85%;white-space:pre-wrap;word-wrap:break-word}
 .tin.assistant .bong{max-width:100%;width:100%;word-wrap:break-word}
+.avt{width:24px;height:24px;border-radius:50%;object-fit:cover}
 .tin.assistant .bong .ten{font-weight:600;font-size:14px;color:var(--nhan);display:flex;gap:6px;align-items:center;margin-bottom:2px}
 .bong img.anh{max-width:min(100%,420px);border-radius:12px;display:block;margin:8px 0;cursor:zoom-in}
 .bong p{margin:.5em 0}.bong ul,.bong ol{margin:.4em 0;padding-left:1.4em}
@@ -472,7 +473,7 @@ function veTin(t) {
     const n = [];
     if (t.nguon) n.push(TEN_NGUON[t.nguon] || t.nguon);
     if (t.giay != null) n.push(t.giay + ' giây');
-    h = `<div class="ten">✦ SonAI</div><div class="${t.loi ? 'loi' : ''}">${md(t.chu)}</div>${anh}
+    h = `<div class="ten"><img class="avt" src="icon.png" alt="">SonAI</div><div class="${t.loi ? 'loi' : ''}">${md(t.chu)}</div>${anh}
       <div class="nguon">${esc(n.join(' · '))}${t.anh ? ' <button onclick="taiAnh(this)">Lưu ảnh</button>' : ''}<button onclick="chep(this)">Chép</button></div>`;
   }
   div.innerHTML = `<div class="bong">${h}</div>`;
@@ -552,7 +553,7 @@ async function gui() {
   if (dinhAnh.length) tin.anh = dinhAnh.slice();
   cot.appendChild(veTin(tin));
   const cho = document.createElement('div'); cho.className = 'tin assistant';
-  cho.innerHTML = `<div class="bong"><div class="ten">✦ SonAI</div><div class="dang-nghi"><span class="cham">Đang nghĩ</span> <span class="dem"></span></div></div>`;
+  cho.innerHTML = `<div class="bong"><div class="ten"><img class="avt" src="icon.png" alt="">SonAI</div><div class="dang-nghi"><span class="cham">Đang nghĩ</span> <span class="dem"></span></div></div>`;
   cot.appendChild(cho); cuoi(); _nhanCho = cho.querySelector('.cham');
   const t0 = Date.now(), dem = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); cho.querySelector('.dem').textContent = s > 3 ? s + ' giây' : ''; }, 1000);
   o.value = ''; coGian(); dinhAnh = []; veDinh(); ve = false; capNhatNut();

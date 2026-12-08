@@ -185,17 +185,33 @@ const NHAN_VAT = "Bạn là SonAI, trợ lý AI riêng của anh Sơn (người 
 const DICH_VU = {
   groq:         {url: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b'},
   gemini:       {url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.8-flash', anh: 'gemini-3.8-flash'},
+  sealion:      {url: 'https://api.sea-lion.ai/v1', model: 'aisingapore/Qwen-SEA-LION-v4.5-27B-IT'},
   openrouter:   {url: 'https://openrouter.ai/api/v1', model: 'openrouter/free', anh: 'openrouter/free'},
   pollinations: {url: 'https://text.pollinations.ai/v1', model: 'openai', khongKhoa: true},
 };
-const THU_TU = ['groq', 'gemini', 'openrouter', 'pollinations'];
+const THU_TU = ['groq', 'gemini', 'sealion', 'openrouter', 'pollinations'];
 const tamNghi = {};
 const ngu = ms => new Promise(r => setTimeout(r, ms));
 const TU_VE = /^\s*(vẽ|tạo (một |1 )?(ảnh|hình|tranh|logo|poster|banner)|làm (một |1 )?(ảnh|hình|logo)|thiết kế (một |1 )?(logo|poster|banner|ảnh|hình))(\s|$)/i;
 const TU_VIDEO = /^\s*(tạo|làm|dựng|edit|sửa|cắt)\s+(một |1 )?(video|clip)(\s|$)/i;
 
+// SEA-LION: hỏi danh sách model, chọn bản chat mới nhất (ưu tiên v5), nhớ 1 ngày
+async function modelSealion(k) {
+  try { const n = JSON.parse(localStorage.getItem('sonai_model_sealion')); if (n && n.het > Date.now()) return n.id; } catch {}
+  let chon = DICH_VU.sealion.model;
+  try {
+    const r = await fetch(DICH_VU.sealion.url + '/models', {headers: {Authorization: 'Bearer ' + k}});
+    const ids = ((await r.json()).data || []).map(m => m.id || '').filter(i => !/guard|embed|-r\b|reason/i.test(i));
+    const diem = i => { const t = i.toLowerCase(); return (t.includes('v5') ? 4 : 0) + (t.includes('v4.5') ? 2 : 0) + (t.includes('v4') ? 1 : 0) + (t.includes('27b') ? .5 : 0) + (/-it\b/.test(t) ? .2 : 0); };
+    if (ids.length) chon = ids.sort((a, b) => diem(b) - diem(a))[0];
+  } catch {}
+  localStorage.setItem('sonai_model_sealion', JSON.stringify({id: chon, het: Date.now() + 864e5}));
+  return chon;
+}
+
 async function goiDichVu(ten, messages, model) {
   const dv = DICH_VU[ten], k = docKhoa()[ten];
+  if (!model && ten === 'sealion' && k) model = await modelSealion(k);
   const headers = {'Content-Type': 'application/json'};
   if (k) headers.Authorization = 'Bearer ' + k;
   const r = await fetch(dv.url + '/chat/completions', {method: 'POST', headers, body: JSON.stringify({model: model || dv.model, messages})});
@@ -315,7 +331,7 @@ function md(s) {
   dong();
   return out.replace(/\u0000(\d+)\u0000/g, (_, i) => khoi[i]);
 }
-const TEN_NGUON = {groq: 'Groq', gemini: 'Gemini', openrouter: 'OpenRouter', pollinations: 'Pollinations'};
+const TEN_NGUON = {sealion: 'SEA-LION', groq: 'Groq', gemini: 'Gemini', openrouter: 'OpenRouter', pollinations: 'Pollinations'};
 
 function veTin(t) {
   const div = document.createElement('div');
@@ -454,6 +470,7 @@ async function bamMic() {
 const KHOA = [
   ['groq', 'Groq', 'console.groq.com → API Keys → Create', 'Chat nhanh nhất + nói bằng micro'],
   ['gemini', 'Google Gemini', 'aistudio.google.com → Get API key', 'Xem ảnh, đọc chữ trong ảnh'],
+  ['sealion', 'SEA-LION (AI Singapore)', 'playground.sea-lion.ai → đăng nhập Google → API Key → Create New Trial API Key', 'Giỏi tiếng Việt, dịch và viết'],
   ['openrouter', 'OpenRouter', 'openrouter.ai → Keys', 'Dự phòng'],
   ['pollinations', 'Pollinations', 'enter.pollinations.ai → Keys', 'Vẽ ảnh không logo, không phải chờ'],
 ];

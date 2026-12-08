@@ -286,8 +286,40 @@ function lichSu(h, toiDa = 12) {
   return ms;
 }
 
+const TU_HD = /^\s*(?:\/(?:hd|help|huongdan)(?:\s+(.*))?|hướng dẫn(?: sử dụng)?(?: sonai)?)\s*$/i;
+let _hd = null;
+async function huongDan(ten) {
+  const d = _hd || (_hd = await (await fetch('huong-dan.json', {cache: 'no-cache'})).json());
+  const ds = d.lenh.filter(l => l.ban === 'ca' || l.ban === 'iphone');
+  const ghiBan = l => l.ban === 'iphone' ? ' *(chỉ bản iPhone)*' : '';
+  ten = (ten || '').trim().toLowerCase().replace(/^\//, '');
+  if (ten) {
+    let tim = ds.filter(l => l.ten === ten);
+    if (!tim.length) tim = ds.filter(l => (l.ten + ' ' + l.goi + ' ' + l.mo_ta).toLowerCase().includes(ten));
+    if (!tim.length) {
+      const mac = d.lenh.find(l => l.ten === ten && l.ban === 'mac');
+      return mac ? `**${mac.goi}** chỉ có ở **SonAI bản Mac**.\n\n${mac.mo_ta}` : `Không thấy lệnh "${ten}". Gõ \`/hd\` để xem tất cả.`;
+    }
+    const l = tim[0];
+    let out = `**${l.goi}**${ghiBan(l)}\n\n${l.mo_ta}`;
+    if (l.chi_tiet) out += '\n\n' + l.chi_tiet;
+    if (l.vi_du?.length) out += '\n\n**Ví dụ (gõ thử):**\n' + l.vi_du.map(v => `- \`${v}\``).join('\n');
+    if (tim.length > 1) out += '\n\nLệnh liên quan: ' + tim.slice(1, 5).map(x => `\`/hd ${x.ten}\``).join(', ');
+    return out;
+  }
+  const out = ['**📖 Hướng dẫn SonAI** · gõ `/hd <tên>` để xem chi tiết và ví dụ, vd `/hd ve`'];
+  for (const nhom of d.nhom) {
+    const trong = ds.filter(l => l.nhom === nhom);
+    if (trong.length) { out.push(`\n**${nhom}**`); trong.forEach(l => out.push(`- \`${l.goi}\` — ${l.mo_ta} · *${l.ten}*`)); }
+  }
+  out.push('\n*Bản Mac có thêm: 🔒 Riêng tư, tải repo về máy.*');
+  return out.join('\n');
+}
+
 async function traLoi(h, tin) {
   const chu = tin.chu, t0 = Date.now(), giay = () => Math.round((Date.now() - t0) / 1000);
+  const hd = chu.match(TU_HD);
+  if (hd && !tin.anh) return {chu: await huongDan(hd[1])};
   if (tin.che_do === 've' || (TU_VE.test(chu) && !tin.anh)) {
     trangThai('Đang vẽ');
     const moTa = await moTaTiengAnh(chu), [r, c] = kichThuoc(chu);
@@ -462,7 +494,7 @@ function trangThai(s) { if (_nhanCho) _nhanCho.textContent = s; }
 function chao() {
   const coKhoa = Object.values(docKhoa()).some(Boolean);
   cot.innerHTML = `<div class="chao"><img src="icon.png" alt=""><h2>Chào anh Sơn, hôm nay em giúp gì?</h2>
-  <p>Hỏi đáp · dịch · viết bài · vẽ ảnh · xem ảnh · lên ý tưởng</p>
+  <p>Hỏi đáp · dịch · viết bài · vẽ ảnh · xem ảnh · repo GitHub · <a href="#" onclick="mau('/hd');gui();return false">📖 Hướng dẫn (/hd)</a></p>
   ${coKhoa ? '' : `<div class="the-khoa"><b>Mẹo:</b> chưa có khóa thì SonAI vẫn chạy nhưng chậm (mỗi câu cách nhau ~45 giây). Vào <a href="#" onclick="moCaiDat();return false">⚙️ Cài đặt</a> dán khóa <b>Groq</b> và <b>Gemini</b> (miễn phí) để nhanh và xem được ảnh.</div>`}
   <div class="goi-y">
    <button onclick="mau('Dịch sang tiếng Anh: ')"><b>🌐 Dịch</b>Dịch đoạn chữ sang tiếng Anh/Trung/Việt</button>
